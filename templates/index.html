@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Детекция собак без намордников</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; text-align: center; }
+        .container { max-width: 600px; margin: 0 auto; }
+        input, button { margin: 10px; padding: 10px; font-size: 16px; }
+        #resultImage { max-width: 100%; margin-top: 20px; border: 1px solid #ccc; }
+        #stats { margin-top: 20px; font-size: 18px; font-weight: bold; }
+        #warning { color: red; font-size: 20px; margin-top: 10px; }
+        #history { margin-top: 30px; text-align: left; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Детекция собак без намордников</h1>
+        <p>Загрузите фото и узнайте, сколько собак обнаружено</p>
+
+        <input type="file" id="imageInput" accept="image/*">
+        <br>
+        <button onclick="processImage()">Запустить обработку</button>
+
+        <div id="resultArea" style="display:none;">
+            <img id="resultImage" src="" alt="Результат">
+            <div id="stats"></div>
+            <div id="warning"></div>
+        </div>
+
+        <div id="history">
+            <h2>История запросов</h2>
+            <table id="historyTable">
+                <thead>
+                    <tr><th>Время</th><th>Собак</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function processImage() {
+            const fileInput = document.getElementById('imageInput');
+            if (!fileInput.files.length) {
+                alert('Пожалуйста, выберите изображение');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('image', file);
+
+            document.getElementById('stats').innerText = 'Обработка...';
+            document.getElementById('resultArea').style.display = 'block';
+
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('stats').innerText = 'Ошибка: ' + data.error;
+                    return;
+                }
+
+                document.getElementById('resultImage').src = data.result_image + '?' + Date.now();
+                document.getElementById('stats').innerText = 'Обнаружено собак: ' + data.count;
+
+                if (data.count > 0) {
+                    document.getElementById('warning').innerText = '⚠️ Внимание! Обнаружены собаки без намордников!';
+                } else {
+                    document.getElementById('warning').innerText = '';
+                }
+
+                // Обновить историю
+                loadHistory();
+            } catch (error) {
+                document.getElementById('stats').innerText = 'Ошибка соединения';
+                console.error(error);
+            }
+        }
+
+        async function loadHistory() {
+            const response = await fetch('/history');
+            const rows = await response.json();
+            const tbody = document.querySelector('#historyTable tbody');
+            tbody.innerHTML = '';
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${row[0]}</td><td>${row[1]}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Загрузить историю при открытии страницы
+        window.onload = loadHistory;
+    </script>
+</body>
+</html>
