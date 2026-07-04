@@ -1,1 +1,8 @@
-# dog_detection_practice
+# Детекция собак без намордников
+Проект для производственной практики (Системы ИИ).
+Использует YOLOv8, Flask и SQLite.
+
+## Запуск
+1. Установите зависимости: `pip install -r requirements.txt`
+2. Запустите сервер: `python app.py`
+3. Откройте в браузере: `http://localhost:5000`
